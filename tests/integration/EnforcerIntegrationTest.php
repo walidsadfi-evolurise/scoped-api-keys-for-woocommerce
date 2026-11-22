@@ -59,7 +59,7 @@ class EnforcerIntegrationTest extends WP_UnitTestCase {
 			)
 		);
 		$this->key_id = (int) $wpdb->insert_id;
-		update_option( WCSAK_Settings::OPTION, WCSAK_Settings::defaults() );
+		update_option( EVOSAK_Settings::OPTION, EVOSAK_Settings::defaults() );
 		$_SERVER['HTTPS']       = 'on';
 		$_SERVER['REMOTE_ADDR'] = '203.0.113.10';
 		$_SERVER['PHP_AUTH_USER'] = $this->ck;
@@ -114,22 +114,22 @@ class EnforcerIntegrationTest extends WP_UnitTestCase {
 	 * Scope "orders:read": orders OK, products 403, POST orders 403.
 	 */
 	public function test_scope_is_enforced() {
-		WCSAK_Store::save_policy( $this->key_id, array( 'enabled' => 1, 'scopes' => 'orders:read', 'ip_allowlist' => '', 'expires_at' => null, 'rate_limit' => 0, 'log_usage' => 1, 'note' => '' ) );
+		EVOSAK_Store::save_policy( $this->key_id, array( 'enabled' => 1, 'scopes' => 'orders:read', 'ip_allowlist' => '', 'expires_at' => null, 'rate_limit' => 0, 'log_usage' => 1, 'note' => '' ) );
 
 		$this->assertSame( 200, $this->call( 'GET', '/wc/v3/orders' )->get_status() );
 
 		$r = $this->call( 'GET', '/wc/v3/products' );
 		$this->assertSame( 403, $r->get_status() );
-		$this->assertSame( 'wcsak_scope', $r->get_data()['code'] );
+		$this->assertSame( 'evosak_scope', $r->get_data()['code'] );
 
 		$r = $this->call( 'POST', '/wc/v3/orders' );
 		$this->assertSame( 403, $r->get_status() );
 
-		$usage = WCSAK_Store::usage( array( 'key_id' => $this->key_id ) );
+		$usage = EVOSAK_Store::usage( array( 'key_id' => $this->key_id ) );
 		$this->assertSame( 3, $usage['total'] );
 		$this->assertSame( 'blocked:scope', $usage['items'][0]->outcome );
 		$this->assertSame( 'allowed', $usage['items'][2]->outcome );
-		$this->assertSame( 2, (int) WCSAK_Store::get_policy( $this->key_id )->blocked_count );
+		$this->assertSame( 2, (int) EVOSAK_Store::get_policy( $this->key_id )->blocked_count );
 	}
 
 	/**
@@ -138,35 +138,35 @@ class EnforcerIntegrationTest extends WP_UnitTestCase {
 	public function test_ip_expiry_disabled_rate() {
 		$base = array( 'enabled' => 1, 'scopes' => '', 'ip_allowlist' => '', 'expires_at' => null, 'rate_limit' => 0, 'log_usage' => 0, 'note' => '' );
 
-		WCSAK_Store::save_policy( $this->key_id, array_merge( $base, array( 'ip_allowlist' => '198.51.100.0/24' ) ) );
+		EVOSAK_Store::save_policy( $this->key_id, array_merge( $base, array( 'ip_allowlist' => '198.51.100.0/24' ) ) );
 		$this->assertSame( 403, $this->call( 'GET', '/wc/v3/orders' )->get_status() );
-		WCSAK_Store::save_policy( $this->key_id, array_merge( $base, array( 'ip_allowlist' => '203.0.113.0/24' ) ) );
+		EVOSAK_Store::save_policy( $this->key_id, array_merge( $base, array( 'ip_allowlist' => '203.0.113.0/24' ) ) );
 		$this->assertSame( 200, $this->call( 'GET', '/wc/v3/orders' )->get_status() );
 
-		WCSAK_Store::save_policy( $this->key_id, array_merge( $base, array( 'expires_at' => '2000-01-01 00:00:00' ) ) );
+		EVOSAK_Store::save_policy( $this->key_id, array_merge( $base, array( 'expires_at' => '2000-01-01 00:00:00' ) ) );
 		$r = $this->call( 'GET', '/wc/v3/orders' );
 		$this->assertSame( 403, $r->get_status() );
-		$this->assertSame( 'wcsak_expired', $r->get_data()['code'] );
+		$this->assertSame( 'evosak_expired', $r->get_data()['code'] );
 
-		WCSAK_Store::save_policy( $this->key_id, array_merge( $base, array( 'enabled' => 0 ) ) );
-		$this->assertSame( 'wcsak_disabled', $this->call( 'GET', '/wc/v3/orders' )->get_data()['code'] );
+		EVOSAK_Store::save_policy( $this->key_id, array_merge( $base, array( 'enabled' => 0 ) ) );
+		$this->assertSame( 'evosak_disabled', $this->call( 'GET', '/wc/v3/orders' )->get_data()['code'] );
 
-		WCSAK_Store::save_policy( $this->key_id, array_merge( $base, array( 'rate_limit' => 2 ) ) );
+		EVOSAK_Store::save_policy( $this->key_id, array_merge( $base, array( 'rate_limit' => 2 ) ) );
 		$this->assertSame( 200, $this->call( 'GET', '/wc/v3/orders' )->get_status() );
 		$this->assertSame( 200, $this->call( 'GET', '/wc/v3/orders' )->get_status() );
 		$r = $this->call( 'GET', '/wc/v3/orders' );
 		$this->assertSame( 429, $r->get_status() );
-		$this->assertSame( 'wcsak_rate_limit', $r->get_data()['code'] );
+		$this->assertSame( 'evosak_rate_limit', $r->get_data()['code'] );
 	}
 
 	/**
 	 * Monitor mode logs but lets the request through.
 	 */
 	public function test_monitor_mode() {
-		update_option( WCSAK_Settings::OPTION, WCSAK_Settings::sanitize( array( 'mode' => 'monitor' ) ) );
-		WCSAK_Store::save_policy( $this->key_id, array( 'enabled' => 1, 'scopes' => 'orders:read', 'ip_allowlist' => '', 'expires_at' => null, 'rate_limit' => 0, 'log_usage' => 1, 'note' => '' ) );
+		update_option( EVOSAK_Settings::OPTION, EVOSAK_Settings::sanitize( array( 'mode' => 'monitor' ) ) );
+		EVOSAK_Store::save_policy( $this->key_id, array( 'enabled' => 1, 'scopes' => 'orders:read', 'ip_allowlist' => '', 'expires_at' => null, 'rate_limit' => 0, 'log_usage' => 1, 'note' => '' ) );
 		$this->assertSame( 200, $this->call( 'GET', '/wc/v3/products' )->get_status() );
-		$usage = WCSAK_Store::usage( array( 'key_id' => $this->key_id ) );
+		$usage = EVOSAK_Store::usage( array( 'key_id' => $this->key_id ) );
 		$this->assertSame( 'would_block:scope', $usage['items'][0]->outcome );
 	}
 
@@ -174,7 +174,7 @@ class EnforcerIntegrationTest extends WP_UnitTestCase {
 	 * Internal rest_do_request() calls made by server-side code are not the client's requests: not blocked, not counted.
 	 */
 	public function test_internal_subrequests_are_not_policed() {
-		WCSAK_Store::save_policy( $this->key_id, array( 'enabled' => 1, 'scopes' => 'orders:read', 'ip_allowlist' => '', 'expires_at' => null, 'rate_limit' => 0, 'log_usage' => 1, 'note' => '' ) );
+		EVOSAK_Store::save_policy( $this->key_id, array( 'enabled' => 1, 'scopes' => 'orders:read', 'ip_allowlist' => '', 'expires_at' => null, 'rate_limit' => 0, 'log_usage' => 1, 'note' => '' ) );
 		// The client asked for orders; while handling it, server code fetches products internally.
 		wp_set_current_user( 0 );
 		$GLOBALS['current_user']   = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
@@ -183,12 +183,12 @@ class EnforcerIntegrationTest extends WP_UnitTestCase {
 		wp_set_current_user( (int) apply_filters( 'determine_current_user', false ) );
 		$internal = rest_do_request( new WP_REST_Request( 'GET', '/wc/v3/products' ) );
 		$this->assertSame( 200, $internal->get_status(), 'internal sub-request passes' );
-		$this->assertSame( 0, (int) WCSAK_Store::get_policy( $this->key_id )->blocked_count );
-		$this->assertSame( 0, WCSAK_Store::usage( array( 'key_id' => $this->key_id ) )['total'] );
+		$this->assertSame( 0, (int) EVOSAK_Store::get_policy( $this->key_id )->blocked_count );
+		$this->assertSame( 0, EVOSAK_Store::usage( array( 'key_id' => $this->key_id ) )['total'] );
 
 		// The same route requested by the client is blocked.
 		$this->assertSame( 403, $this->call( 'GET', '/wc/v3/products' )->get_status() );
-		$this->assertSame( 1, (int) WCSAK_Store::get_policy( $this->key_id )->blocked_count );
+		$this->assertSame( 1, (int) EVOSAK_Store::get_policy( $this->key_id )->blocked_count );
 	}
 
 	/**
@@ -196,7 +196,7 @@ class EnforcerIntegrationTest extends WP_UnitTestCase {
 	 */
 	public function test_logged_in_user_without_key_is_ignored() {
 		unset( $_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'] );
-		WCSAK_Store::save_policy( $this->key_id, array( 'enabled' => 0, 'scopes' => '', 'ip_allowlist' => '', 'expires_at' => null, 'rate_limit' => 0, 'log_usage' => 1, 'note' => '' ) );
+		EVOSAK_Store::save_policy( $this->key_id, array( 'enabled' => 0, 'scopes' => '', 'ip_allowlist' => '', 'expires_at' => null, 'rate_limit' => 0, 'log_usage' => 1, 'note' => '' ) );
 		wp_set_current_user( $this->admin );
 		$server   = rest_get_server();
 		$response = $server->dispatch( new WP_REST_Request( 'GET', '/wc/v3/products' ) );

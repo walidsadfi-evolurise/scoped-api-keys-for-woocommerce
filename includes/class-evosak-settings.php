@@ -10,9 +10,9 @@ defined( 'ABSPATH' ) || exit;
 /**
  * One option row.
  */
-class WCSAK_Settings {
+class EVOSAK_Settings {
 
-	const OPTION = 'wcsak_settings';
+	const OPTION = 'evosak_settings';
 
 	/**
 	 * Defaults.

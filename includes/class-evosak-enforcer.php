@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Runs after WooCommerce authenticated the consumer key, before the controller.
  */
-class WCSAK_Enforcer {
+class EVOSAK_Enforcer {
 
 	/**
 	 * Key row for the current request (null = not a keyed request).
@@ -83,7 +83,7 @@ class WCSAK_Enforcer {
 	 * @return string
 	 */
 	public static function client_ip() {
-		$header = WCSAK_Settings::get( 'ip_header' );
+		$header = EVOSAK_Settings::get( 'ip_header' );
 		if ( $header && ! empty( $_SERVER[ $header ] ) ) {
 			$v = sanitize_text_field( wp_unslash( $_SERVER[ $header ] ) );
 			return trim( explode( ',', $v )[0] );
@@ -144,7 +144,7 @@ class WCSAK_Enforcer {
 			return $result;
 		}
 
-		$target = WCSAK_Scope::resolve( $request->get_route() );
+		$target = EVOSAK_Scope::resolve( $request->get_route() );
 		if ( ! $target ) {
 			return $result;
 		}
@@ -154,7 +154,7 @@ class WCSAK_Enforcer {
 			return $result; // Cookie/nonce or application-password request: not ours.
 		}
 
-		$key = WCSAK_Store::key_by_consumer_key( $consumer_key );
+		$key = EVOSAK_Store::key_by_consumer_key( $consumer_key );
 		if ( ! $key || get_current_user_id() !== (int) $key->user_id ) {
 			return $result; // WooCommerce did not authenticate this key; it will answer 401 itself.
 		}
@@ -162,10 +162,10 @@ class WCSAK_Enforcer {
 		self::$key    = $key;
 		self::$target = array(
 			'resource' => $target[1],
-			'action'   => WCSAK_Scope::action_for_method( $request->get_method() ),
+			'action'   => EVOSAK_Scope::action_for_method( $request->get_method() ),
 		);
 
-		$policy = WCSAK_Store::get_policy( (int) $key->key_id );
+		$policy = EVOSAK_Store::get_policy( (int) $key->key_id );
 		if ( ! $policy ) {
 			return $result; // No policy saved: WooCommerce's own read/write permission is the only limit.
 		}
@@ -176,9 +176,9 @@ class WCSAK_Enforcer {
 		}
 
 		list( $reason, $message, $status ) = $denied;
-		$monitor                           = 'monitor' === WCSAK_Settings::get( 'mode' );
+		$monitor                           = 'monitor' === EVOSAK_Settings::get( 'mode' );
 		self::$outcome                     = $monitor ? 'would_block:' . $reason : 'blocked:' . $reason;
-		WCSAK_Store::record_block( (int) $key->key_id, $reason );
+		EVOSAK_Store::record_block( (int) $key->key_id, $reason );
 
 		/**
 		 * Fires when a request violates a key policy (whether blocked or only logged).
@@ -188,14 +188,14 @@ class WCSAK_Enforcer {
 		 * @param WP_REST_Request $request Request.
 		 * @param bool            $blocked Blocked (true) or monitor mode (false).
 		 */
-		do_action( 'wcsak_violation', $key, $reason, $request, ! $monitor );
+		do_action( 'evosak_violation', $key, $reason, $request, ! $monitor );
 
 		if ( $monitor ) {
 			return $result;
 		}
 
 		return new WP_Error(
-			'wcsak_' . $reason,
+			'evosak_' . $reason,
 			$message,
 			array(
 				'status'   => $status,
@@ -215,27 +215,27 @@ class WCSAK_Enforcer {
 	 */
 	public static function check( $policy, $bucket, $action ) {
 		if ( ! (int) $policy->enabled ) {
-			return array( 'disabled', __( 'This API key is disabled.', 'scoped-api-keys-for-woocommerce' ), 403 );
+			return array( 'disabled', __( 'This API key is disabled.', 'evolurise-scoped-api-keys-for-woocommerce' ), 403 );
 		}
 		if ( $policy->expires_at && strtotime( $policy->expires_at . ' UTC' ) < time() ) {
-			return array( 'expired', __( 'This API key has expired.', 'scoped-api-keys-for-woocommerce' ), 403 );
+			return array( 'expired', __( 'This API key has expired.', 'evolurise-scoped-api-keys-for-woocommerce' ), 403 );
 		}
-		if ( ! WCSAK_Scope::ip_allowed( self::client_ip(), (string) $policy->ip_allowlist ) ) {
-			return array( 'ip', __( 'This API key cannot be used from this IP address.', 'scoped-api-keys-for-woocommerce' ), 403 );
+		if ( ! EVOSAK_Scope::ip_allowed( self::client_ip(), (string) $policy->ip_allowlist ) ) {
+			return array( 'ip', __( 'This API key cannot be used from this IP address.', 'evolurise-scoped-api-keys-for-woocommerce' ), 403 );
 		}
 		if ( (int) $policy->rate_limit > 0 ) {
-			$hits = WCSAK_Store::bump_rate_counter( (int) $policy->key_id );
-			if ( ! WCSAK_Scope::within_rate( $hits, (int) $policy->rate_limit ) ) {
-				return array( 'rate_limit', __( 'Rate limit exceeded for this API key. Try again in a minute.', 'scoped-api-keys-for-woocommerce' ), 429 );
+			$hits = EVOSAK_Store::bump_rate_counter( (int) $policy->key_id );
+			if ( ! EVOSAK_Scope::within_rate( $hits, (int) $policy->rate_limit ) ) {
+				return array( 'rate_limit', __( 'Rate limit exceeded for this API key. Try again in a minute.', 'evolurise-scoped-api-keys-for-woocommerce' ), 429 );
 			}
 		}
-		$scopes = WCSAK_Scope::normalize( (string) $policy->scopes );
-		if ( $scopes && ! WCSAK_Scope::allows( $scopes, $bucket, $action ) ) {
+		$scopes = EVOSAK_Scope::normalize( (string) $policy->scopes );
+		if ( $scopes && ! EVOSAK_Scope::allows( $scopes, $bucket, $action ) ) {
 			return array(
 				'scope',
 				sprintf(
 					/* translators: 1: action, 2: resource */
-					__( 'This API key is not allowed to %1$s %2$s.', 'scoped-api-keys-for-woocommerce' ),
+					__( 'This API key is not allowed to %1$s %2$s.', 'evolurise-scoped-api-keys-for-woocommerce' ),
 					$action,
 					$bucket
 				),
@@ -257,12 +257,12 @@ class WCSAK_Enforcer {
 		if ( ! self::$key || ! self::$target ) {
 			return $response;
 		}
-		$policy = WCSAK_Store::get_policy( (int) self::$key->key_id );
-		$want   = $policy ? (int) $policy->log_usage : (int) WCSAK_Settings::get( 'log_unmanaged' );
+		$policy = EVOSAK_Store::get_policy( (int) self::$key->key_id );
+		$want   = $policy ? (int) $policy->log_usage : (int) EVOSAK_Settings::get( 'log_unmanaged' );
 		if ( ! $want ) {
 			return $response;
 		}
-		WCSAK_Store::log(
+		EVOSAK_Store::log(
 			array(
 				'key_id'     => (int) self::$key->key_id,
 				'route'      => mb_substr( $request->get_route(), 0, 191 ),

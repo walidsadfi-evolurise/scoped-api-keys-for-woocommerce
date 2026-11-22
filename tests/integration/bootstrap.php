@@ -7,16 +7,16 @@
  * @package ScopedApiKeys
  */
 
-$wcsak_tests_dir = getenv( 'WP_TESTS_DIR' );
-if ( ! $wcsak_tests_dir ) {
-	$wcsak_tests_dir = rtrim( sys_get_temp_dir(), '/\\' ) . '/wordpress-tests-lib';
+$evosak_tests_dir = getenv( 'WP_TESTS_DIR' );
+if ( ! $evosak_tests_dir ) {
+	$evosak_tests_dir = rtrim( sys_get_temp_dir(), '/\\' ) . '/wordpress-tests-lib';
 }
-if ( ! file_exists( $wcsak_tests_dir . '/includes/functions.php' ) ) {
-	echo "Could not find {$wcsak_tests_dir}/includes/functions.php, run bin/install-wp-tests.sh first.\n";
+if ( ! file_exists( $evosak_tests_dir . '/includes/functions.php' ) ) {
+	echo "Could not find {$evosak_tests_dir}/includes/functions.php, run bin/install-wp-tests.sh first.\n";
 	exit( 1 );
 }
 
-require_once $wcsak_tests_dir . '/includes/functions.php';
+require_once $evosak_tests_dir . '/includes/functions.php';
 
 // Let the WP bootstrap find the Polyfills when they are not on the Composer autoloader.
 if ( ! defined( 'WP_TESTS_PHPUNIT_POLYFILLS_PATH' ) && getenv( 'WP_TESTS_PHPUNIT_POLYFILLS_PATH' ) ) {
@@ -34,7 +34,7 @@ tests_add_filter(
 			$wc = WP_PLUGIN_DIR . '/woocommerce/woocommerce.php';
 		}
 		require_once $wc;
-		require_once dirname( __DIR__, 2 ) . '/scoped-api-keys-for-woocommerce.php';
+		require_once dirname( __DIR__, 2 ) . '/evolurise-scoped-api-keys-for-woocommerce.php';
 	}
 );
 
@@ -45,10 +45,10 @@ tests_add_filter(
 		if ( class_exists( 'WC_Install' ) ) {
 			WC_Install::install();
 		}
-		WCSAK_Store::install();
+		EVOSAK_Store::install();
 		$GLOBALS['wp_roles'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 		wp_roles();
 	}
 );
 
-require $wcsak_tests_dir . '/includes/bootstrap.php';
+require $evosak_tests_dir . '/includes/bootstrap.php';

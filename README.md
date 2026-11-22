@@ -1,4 +1,4 @@
-# Scoped API Keys for WooCommerce
+# Evolurise Scoped API Keys for WooCommerce
 
 **Give each WooCommerce REST API key a scope, an IP allowlist, an expiry date, a rate limit and a usage log.**
 
@@ -26,11 +26,11 @@ From then on key #12:
 | request | answer |
 |---|---|
 | `GET /wc/v3/orders/4821` from 203.0.113.7 | 200 |
-| `GET /wc/v3/customers` | 403 `wcsak_scope` |
-| `PUT /wc/v3/products/9` | 403 `wcsak_scope` |
-| anything from 198.51.100.4 | 403 `wcsak_ip` |
-| anything after 2027-01-31 | 403 `wcsak_expired` |
-| 121st request in a minute | 429 `wcsak_rate_limit` |
+| `GET /wc/v3/customers` | 403 `evosak_scope` |
+| `PUT /wc/v3/products/9` | 403 `evosak_scope` |
+| anything from 198.51.100.4 | 403 `evosak_ip` |
+| anything after 2027-01-31 | 403 `evosak_expired` |
+| 121st request in a minute | 429 `evosak_rate_limit` |
 
 Every request is logged (route, method, status, outcome, IP, user agent). **Monitor mode** records what *would* be blocked without blocking, so you can scope existing integrations safely. A key with no policy behaves exactly as before.
 
@@ -57,7 +57,7 @@ Behind Cloudflare or a reverse proxy, set the client IP header (`HTTP_CF_CONNECT
 ```
 determine_current_user ─ WooCommerce validates consumer key + secret (unchanged)
 rest_pre_dispatch @10  ─ WooCommerce checks read / write permission (unchanged)
-rest_pre_dispatch @20  ─ WCSAK_Enforcer:
+rest_pre_dispatch @20  ─ EVOSAK_Enforcer:
                            route  → resource   (/wc/v3/orders/12/refunds → orders)
                            method → action     (GET → read, else write)
                            policy → disabled? expired? IP? rate? scope?  → WP_Error 403/429

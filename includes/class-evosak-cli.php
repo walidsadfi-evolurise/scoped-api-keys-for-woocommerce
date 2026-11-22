@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  *     wp wc scoped-keys disable 12
  *     wp wc scoped-keys usage 12 --outcome=blocked
  */
-class WCSAK_CLI {
+class EVOSAK_CLI {
 
 	/**
 	 * List keys and their policies.
@@ -32,7 +32,7 @@ class WCSAK_CLI {
 	 */
 	public function list( $args, $assoc_args ) { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames
 		$rows = array();
-		foreach ( WCSAK_Store::keys_with_policies() as $k ) {
+		foreach ( EVOSAK_Store::keys_with_policies() as $k ) {
 			$rows[] = array(
 				'key_id'      => (int) $k->key_id,
 				'description' => $k->description,
@@ -77,10 +77,10 @@ class WCSAK_CLI {
 	 */
 	public function set( $args, $assoc_args ) {
 		$key_id = (int) $args[0];
-		if ( ! WCSAK_Store::wc_key( $key_id ) ) {
+		if ( ! EVOSAK_Store::wc_key( $key_id ) ) {
 			WP_CLI::error( 'No WooCommerce API key with that ID.' );
 		}
-		$policy = WCSAK_Store::get_policy( $key_id );
+		$policy = EVOSAK_Store::get_policy( $key_id );
 		$data   = array(
 			'enabled'      => $policy ? (int) $policy->enabled : 1,
 			'scopes'       => $policy ? $policy->scopes : '',
@@ -91,7 +91,7 @@ class WCSAK_CLI {
 			'note'         => $policy ? $policy->note : '',
 		);
 		if ( isset( $assoc_args['scopes'] ) ) {
-			$data['scopes'] = implode( ',', WCSAK_Scope::normalize( $assoc_args['scopes'] ) );
+			$data['scopes'] = implode( ',', EVOSAK_Scope::normalize( $assoc_args['scopes'] ) );
 		}
 		if ( isset( $assoc_args['ip'] ) ) {
 			$data['ip_allowlist'] = implode( ',', array_filter( array_map( 'trim', explode( ',', $assoc_args['ip'] ) ) ) );
@@ -105,7 +105,7 @@ class WCSAK_CLI {
 		if ( isset( $assoc_args['note'] ) ) {
 			$data['note'] = sanitize_text_field( $assoc_args['note'] );
 		}
-		WCSAK_Store::save_policy( $key_id, $data );
+		EVOSAK_Store::save_policy( $key_id, $data );
 		WP_CLI::success( sprintf( 'Policy saved for key %d: scopes=[%s] ip=[%s] expires=%s rate=%d', $key_id, $data['scopes'], $data['ip_allowlist'], $data['expires_at'] ? $data['expires_at'] : 'never', $data['rate_limit'] ) );
 	}
 
@@ -148,7 +148,7 @@ class WCSAK_CLI {
 	 * @param array $args Positional.
 	 */
 	public function unrestrict( $args ) {
-		WCSAK_Store::delete_policy( (int) $args[0] );
+		EVOSAK_Store::delete_policy( (int) $args[0] );
 		WP_CLI::success( 'Policy removed.' );
 	}
 
@@ -170,7 +170,7 @@ class WCSAK_CLI {
 	 * @param array $assoc_args Named.
 	 */
 	public function usage( $args, $assoc_args ) {
-		$res  = WCSAK_Store::usage(
+		$res  = EVOSAK_Store::usage(
 			array(
 				'key_id'   => (int) $args[0],
 				'per_page' => isset( $assoc_args['limit'] ) ? (int) $assoc_args['limit'] : 50,
@@ -200,14 +200,14 @@ class WCSAK_CLI {
 	 * @param int $enabled 0|1.
 	 */
 	private function toggle( $key_id, $enabled ) {
-		if ( ! WCSAK_Store::wc_key( $key_id ) ) {
+		if ( ! EVOSAK_Store::wc_key( $key_id ) ) {
 			WP_CLI::error( 'No WooCommerce API key with that ID.' );
 		}
-		$policy = WCSAK_Store::get_policy( $key_id );
+		$policy = EVOSAK_Store::get_policy( $key_id );
 		$data   = $policy ? (array) $policy : array();
 		unset( $data['key_id'], $data['updated_at'] );
 		$data['enabled'] = $enabled;
-		WCSAK_Store::save_policy( $key_id, $data );
+		EVOSAK_Store::save_policy( $key_id, $data );
 		WP_CLI::success( $enabled ? 'Key enabled.' : 'Key disabled.' );
 	}
 }

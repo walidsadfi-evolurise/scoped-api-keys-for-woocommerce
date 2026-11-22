@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Two tables: policies (one row per WooCommerce API key) and usage (one row per request, optional).
  */
-class WCSAK_Store {
+class EVOSAK_Store {
 
 	/**
 	 * Policies table.
@@ -19,7 +19,7 @@ class WCSAK_Store {
 	 */
 	public static function policies_table() {
 		global $wpdb;
-		return $wpdb->prefix . 'wcsak_policies';
+		return $wpdb->prefix . 'evosak_policies';
 	}
 
 	/**
@@ -29,7 +29,7 @@ class WCSAK_Store {
 	 */
 	public static function usage_table() {
 		global $wpdb;
-		return $wpdb->prefix . 'wcsak_usage';
+		return $wpdb->prefix . 'evosak_usage';
 	}
 
 	/**
@@ -76,7 +76,7 @@ class WCSAK_Store {
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( $sql );
-		update_option( 'wcsak_db_version', WCSAK_VERSION, false );
+		update_option( 'evosak_db_version', EVOSAK_VERSION, false );
 	}
 
 	/**
@@ -87,14 +87,14 @@ class WCSAK_Store {
 	 */
 	public static function get_policy( $key_id ) {
 		global $wpdb;
-		$cache_key = 'wcsak_policy_' . (int) $key_id;
-		$row       = wp_cache_get( $cache_key, 'wcsak' );
+		$cache_key = 'evosak_policy_' . (int) $key_id;
+		$row       = wp_cache_get( $cache_key, 'evosak' );
 		if ( false !== $row ) {
 			return $row ? $row : null;
 		}
 		$table = self::policies_table();
 		$row   = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE key_id = %d', $table, (int) $key_id ) ); // phpcs:ignore WordPress.DB
-		wp_cache_set( $cache_key, $row ? $row : 0, 'wcsak', 300 );
+		wp_cache_set( $cache_key, $row ? $row : 0, 'evosak', 300 );
 		return $row ? $row : null;
 	}
 
@@ -115,7 +115,7 @@ class WCSAK_Store {
 			$data
 		);
 		$ok  = $wpdb->replace( self::policies_table(), $row ); // phpcs:ignore WordPress.DB
-		wp_cache_delete( 'wcsak_policy_' . (int) $key_id, 'wcsak' );
+		wp_cache_delete( 'evosak_policy_' . (int) $key_id, 'evosak' );
 		return false !== $ok;
 	}
 
@@ -127,7 +127,7 @@ class WCSAK_Store {
 	public static function delete_policy( $key_id ) {
 		global $wpdb;
 		$wpdb->delete( self::policies_table(), array( 'key_id' => (int) $key_id ) ); // phpcs:ignore WordPress.DB
-		wp_cache_delete( 'wcsak_policy_' . (int) $key_id, 'wcsak' );
+		wp_cache_delete( 'evosak_policy_' . (int) $key_id, 'evosak' );
 	}
 
 	/**
@@ -140,7 +140,7 @@ class WCSAK_Store {
 		global $wpdb;
 		$table = self::policies_table();
 		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET blocked_count = blocked_count + 1, last_blocked_at = %s, last_blocked_reason = %s WHERE key_id = %d', $table, current_time( 'mysql', true ), $reason, (int) $key_id ) ); // phpcs:ignore WordPress.DB
-		wp_cache_delete( 'wcsak_policy_' . (int) $key_id, 'wcsak' );
+		wp_cache_delete( 'evosak_policy_' . (int) $key_id, 'evosak' );
 	}
 
 	/**
@@ -250,7 +250,7 @@ class WCSAK_Store {
 	 */
 	public static function bump_rate_counter( $key_id ) {
 		$window = (int) floor( time() / 60 );
-		$name   = 'wcsak_rate_' . (int) $key_id . '_' . $window;
+		$name   = 'evosak_rate_' . (int) $key_id . '_' . $window;
 		$hits   = (int) get_transient( $name );
 		set_transient( $name, $hits + 1, 120 );
 		return $hits;

@@ -10,21 +10,21 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Wires everything once WooCommerce is loaded.
  */
-class WCSAK_Plugin {
+class EVOSAK_Plugin {
 
-	const CRON_PURGE = 'wcsak_purge_usage';
+	const CRON_PURGE = 'evosak_purge_usage';
 
 	/**
 	 * Singleton.
 	 *
-	 * @var WCSAK_Plugin|null
+	 * @var EVOSAK_Plugin|null
 	 */
 	private static $instance = null;
 
 	/**
 	 * Instance.
 	 *
-	 * @return WCSAK_Plugin
+	 * @return EVOSAK_Plugin
 	 */
 	public static function instance() {
 		if ( null === self::$instance ) {
@@ -42,11 +42,11 @@ class WCSAK_Plugin {
 			return;
 		}
 
-		if ( get_option( 'wcsak_db_version' ) !== WCSAK_VERSION ) {
-			WCSAK_Store::install();
+		if ( get_option( 'evosak_db_version' ) !== EVOSAK_VERSION ) {
+			EVOSAK_Store::install();
 		}
 
-		WCSAK_Enforcer::init();
+		EVOSAK_Enforcer::init();
 
 		add_action( self::CRON_PURGE, array( $this, 'purge' ) );
 		if ( ! wp_next_scheduled( self::CRON_PURGE ) ) {
@@ -54,16 +54,16 @@ class WCSAK_Plugin {
 		}
 
 		// Clean up when WooCommerce deletes a key.
-		add_action( 'woocommerce_api_key_deleted', array( 'WCSAK_Store', 'delete_policy' ) );
+		add_action( 'woocommerce_api_key_deleted', array( 'EVOSAK_Store', 'delete_policy' ) );
 
 		if ( is_admin() ) {
-			require_once WCSAK_DIR . 'admin/class-wcsak-admin.php';
-			WCSAK_Admin::init();
+			require_once EVOSAK_DIR . 'admin/class-evosak-admin.php';
+			EVOSAK_Admin::init();
 		}
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
-			require_once WCSAK_DIR . 'includes/class-wcsak-cli.php';
-			WP_CLI::add_command( 'wc scoped-keys', 'WCSAK_CLI' );
+			require_once EVOSAK_DIR . 'includes/class-evosak-cli.php';
+			WP_CLI::add_command( 'wc scoped-keys', 'EVOSAK_CLI' );
 		}
 	}
 
@@ -71,21 +71,21 @@ class WCSAK_Plugin {
 	 * Notice.
 	 */
 	public function missing_woocommerce_notice() {
-		echo '<div class="notice notice-error"><p>' . esc_html__( 'Scoped API Keys for WooCommerce needs WooCommerce 8.0 or newer to be active.', 'scoped-api-keys-for-woocommerce' ) . '</p></div>';
+		echo '<div class="notice notice-error"><p>' . esc_html__( 'Evolurise Scoped API Keys for WooCommerce needs WooCommerce 8.0 or newer to be active.', 'evolurise-scoped-api-keys-for-woocommerce' ) . '</p></div>';
 	}
 
 	/**
 	 * Daily purge.
 	 */
 	public function purge() {
-		WCSAK_Store::purge( (int) WCSAK_Settings::get( 'retention_days' ) );
+		EVOSAK_Store::purge( (int) EVOSAK_Settings::get( 'retention_days' ) );
 	}
 
 	/**
 	 * Activation.
 	 */
 	public static function activate() {
-		WCSAK_Store::install();
+		EVOSAK_Store::install();
 	}
 
 	/**

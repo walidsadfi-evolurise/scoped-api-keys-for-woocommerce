@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
  * Scopes are strings "resource:action" where action is read|write and resource is one of
  * the known WooCommerce REST resources or "*". "orders:write" implies "orders:read".
  */
-class WCSAK_Scope {
+class EVOSAK_Scope {
 
 	/**
 	 * Resources a key can be limited to. Keys are what appears in the route, values are labels.

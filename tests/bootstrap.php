@@ -8,4 +8,4 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	define( 'ABSPATH', __DIR__ . '/../' );
 }
-require_once __DIR__ . '/../includes/class-wcsak-scope.php';
+require_once __DIR__ . '/../includes/class-evosak-scope.php';

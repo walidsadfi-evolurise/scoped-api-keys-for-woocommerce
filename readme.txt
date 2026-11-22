@@ -1,4 +1,4 @@
-=== Scoped API Keys for WooCommerce ===
+=== Evolurise Scoped API Keys for WooCommerce ===
 Contributors: evolurise
 Tags: woocommerce, rest api, security, api keys, integration
 Requires at least: 6.4
@@ -33,13 +33,13 @@ AI agents and automation platforms are the new API consumers. They work best wit
 
 = How enforcement works =
 
-WooCommerce authenticates the consumer key and secret as usual. Just before the request reaches the controller, the plugin resolves the route to a resource (`/wc/v3/orders/12/refunds` → *orders*), the method to an action (GET → read, anything else → write), and checks the key's policy in this order: disabled → expired → IP → rate limit → scope. Violations answer a standard REST error (`wcsak_scope`, `wcsak_ip`, `wcsak_expired`, `wcsak_disabled`, `wcsak_rate_limit`).
+WooCommerce authenticates the consumer key and secret as usual. Just before the request reaches the controller, the plugin resolves the route to a resource (`/wc/v3/orders/12/refunds` → *orders*), the method to an action (GET → read, anything else → write), and checks the key's policy in this order: disabled → expired → IP → rate limit → scope. Violations answer a standard REST error (`evosak_scope`, `evosak_ip`, `evosak_expired`, `evosak_disabled`, `evosak_rate_limit`).
 
 Store API (`/wc/store/*`, public), cookie-authenticated admin requests and application passwords are never affected.
 
 = Hooks =
 
-* `wcsak_violation( $key, $reason, $request, $blocked )` — react to a violation (alert, ban…).
+* `evosak_violation( $key, $reason, $request, $blocked )` — react to a violation (alert, ban…).
 
 Compatible with High-Performance Order Storage.
 
