@@ -127,6 +127,31 @@ class EVOSAK_Scope {
 	}
 
 	/**
+	 * Scopes from the policy form: array( resource => array( action => 1 ) ).
+	 * The wildcard resource "*" is kept as is; anything else must be a known
+	 * resource and a known action, or it is dropped by normalize().
+	 *
+	 * @param mixed $form Posted scope array.
+	 * @return string[]
+	 */
+	public static function from_form( $form ) {
+		$scopes = array();
+		if ( ! is_array( $form ) ) {
+			return $scopes;
+		}
+		foreach ( $form as $resource => $actions ) {
+			$resource = '*' === $resource ? '*' : strtolower( preg_replace( '/[^a-z_]/i', '', (string) $resource ) );
+			foreach ( (array) $actions as $action => $on ) {
+				if ( empty( $on ) ) {
+					continue;
+				}
+				$scopes[] = $resource . ':' . strtolower( preg_replace( '/[^a-z]/i', '', (string) $action ) );
+			}
+		}
+		return self::normalize( $scopes );
+	}
+
+	/**
 	 * Does the scope list allow (resource, action)?
 	 *
 	 * @param string[] $scopes   Normalised scopes.

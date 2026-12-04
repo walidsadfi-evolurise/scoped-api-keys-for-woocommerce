@@ -47,6 +47,15 @@ class EVOSAK_Enforcer {
 	 * @return string
 	 */
 	public static function detect_consumer_key() {
+		return sanitize_text_field( self::raw_consumer_key() );
+	}
+
+	/**
+	 * Consumer key as sent, before sanitizing.
+	 *
+	 * @return string
+	 */
+	private static function raw_consumer_key() {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput
 		if ( ! empty( $_GET['consumer_key'] ) ) {
 			return (string) wp_unslash( $_GET['consumer_key'] );

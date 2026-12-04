@@ -109,4 +109,21 @@ class ScopeTest extends TestCase {
 		$this->assertTrue( EVOSAK_Scope::within_rate( 59, 60 ) );
 		$this->assertFalse( EVOSAK_Scope::within_rate( 60, 60 ) );
 	}
+
+	/**
+	 * Policy form: the "Everything" row keeps its wildcard (regression: it used to be stripped,
+	 * leaving an empty scope list, which means unrestricted).
+	 */
+	public function test_from_form() {
+		$this->assertSame( array( '*:read' ), EVOSAK_Scope::from_form( array( '*' => array( 'read' => '1' ) ) ) );
+		$this->assertSame( array( '*:write' ), EVOSAK_Scope::from_form( array( '*' => array( 'write' => '1' ) ) ) );
+		$this->assertSame( array( 'orders:read', 'products:write' ), EVOSAK_Scope::from_form( array( 'orders' => array( 'read' => '1' ), 'products' => array( 'write' => '1' ) ) ) );
+		$this->assertSame( array(), EVOSAK_Scope::from_form( array( 'nope' => array( 'read' => '1' ), 'orders' => array( 'delete' => '1' ) ) ) );
+		$this->assertSame( array(), EVOSAK_Scope::from_form( 'garbage' ) );
+		$this->assertSame( array(), EVOSAK_Scope::from_form( array( 'orders' => array( 'read' => '' ) ) ) );
+
+		$s = EVOSAK_Scope::from_form( array( '*' => array( 'read' => '1' ) ) );
+		$this->assertTrue( EVOSAK_Scope::allows( $s, 'orders', 'read' ) );
+		$this->assertFalse( EVOSAK_Scope::allows( $s, 'orders', 'write' ), 'Everything: read must not allow writes' );
+	}
 }

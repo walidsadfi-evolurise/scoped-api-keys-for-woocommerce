@@ -131,14 +131,8 @@ class EVOSAK_Admin {
 			wp_die( esc_html__( 'Unknown key.', 'evolurise-scoped-api-keys-for-woocommerce' ) );
 		}
 
-		$scopes = array();
-		if ( ! empty( $_POST['scope'] ) && is_array( $_POST['scope'] ) ) {
-			foreach ( wp_unslash( $_POST['scope'] ) as $resource => $actions ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-				foreach ( (array) $actions as $action => $on ) {
-					$scopes[] = sanitize_key( $resource ) . ':' . sanitize_key( $action );
-				}
-			}
-		}
+		// Validated against the list of known resources and actions in EVOSAK_Scope::from_form().
+		$scopes = EVOSAK_Scope::from_form( isset( $_POST['scope'] ) ? wp_unslash( $_POST['scope'] ) : array() ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$expires = isset( $_POST['expires_at'] ) ? sanitize_text_field( wp_unslash( $_POST['expires_at'] ) ) : '';
 		$expires = $expires ? gmdate( 'Y-m-d 23:59:59', strtotime( $expires ) ) : null;
 
@@ -146,7 +140,7 @@ class EVOSAK_Admin {
 			$key_id,
 			array(
 				'enabled'      => empty( $_POST['enabled'] ) ? 0 : 1,
-				'scopes'       => implode( ',', EVOSAK_Scope::normalize( $scopes ) ),
+				'scopes'       => implode( ',', $scopes ),
 				'ip_allowlist' => isset( $_POST['ip_allowlist'] ) ? implode( ',', array_filter( array_map( 'trim', preg_split( '/[\s,]+/', sanitize_textarea_field( wp_unslash( $_POST['ip_allowlist'] ) ) ) ) ) ) : '',
 				'expires_at'   => $expires,
 				'rate_limit'   => isset( $_POST['rate_limit'] ) ? max( 0, (int) $_POST['rate_limit'] ) : 0,
