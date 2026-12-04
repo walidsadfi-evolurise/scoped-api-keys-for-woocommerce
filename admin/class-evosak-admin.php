@@ -132,7 +132,7 @@ class EVOSAK_Admin {
 		}
 
 		// Keys and values are then checked against the known resources and actions.
-		$scopes = EVOSAK_Scope::from_form( isset( $_POST['scope'] ) && is_array( $_POST['scope'] ) ? map_deep( wp_unslash( $_POST['scope'] ), 'sanitize_text_field' ) : array() );
+		$scopes  = EVOSAK_Scope::from_form( isset( $_POST['scope'] ) && is_array( $_POST['scope'] ) ? map_deep( wp_unslash( $_POST['scope'] ), 'sanitize_text_field' ) : array() );
 		$expires = isset( $_POST['expires_at'] ) ? sanitize_text_field( wp_unslash( $_POST['expires_at'] ) ) : '';
 		$expires = $expires ? gmdate( 'Y-m-d 23:59:59', strtotime( $expires ) ) : null;
 
