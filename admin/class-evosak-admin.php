@@ -131,8 +131,8 @@ class EVOSAK_Admin {
 			wp_die( esc_html__( 'Unknown key.', 'evolurise-scoped-api-keys-for-woocommerce' ) );
 		}
 
-		// Validated against the list of known resources and actions in EVOSAK_Scope::from_form().
-		$scopes = EVOSAK_Scope::from_form( isset( $_POST['scope'] ) ? wp_unslash( $_POST['scope'] ) : array() ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		// Keys and values are then checked against the known resources and actions.
+		$scopes = EVOSAK_Scope::from_form( isset( $_POST['scope'] ) && is_array( $_POST['scope'] ) ? map_deep( wp_unslash( $_POST['scope'] ), 'sanitize_text_field' ) : array() );
 		$expires = isset( $_POST['expires_at'] ) ? sanitize_text_field( wp_unslash( $_POST['expires_at'] ) ) : '';
 		$expires = $expires ? gmdate( 'Y-m-d 23:59:59', strtotime( $expires ) ) : null;
 
